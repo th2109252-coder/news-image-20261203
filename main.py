@@ -28,9 +28,14 @@ EDGE_LIMIT = 1024
 
 
 def picture_size(path):
-    """(width, height) read from PNG IHDR or a JPEG frame header."""
+    """(width, height) read from PNG IHDR or a JPEG frame header.
+
+    Reads up to the first 4 MiB, the same span the gate reads, so a
+    JPEG whose frame header sits behind large metadata segments is
+    still measured instead of reported unreadable.
+    """
     with open(path, "rb") as handle:
-        head = handle.read(65536)
+        head = handle.read(4 * 1024 * 1024)
     if len(head) >= 24 and head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR":
         return struct.unpack(">II", head[16:24])
     if len(head) >= 3 and head[0] == 0xFF and head[1] == 0xD8:
